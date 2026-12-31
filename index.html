@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convention Calculator — Segment 2</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            slate: {
+              850: '#172033',
+              950: '#0b1120'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
+
+  <!-- Toast Notification Container (No alert()/confirm() used) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+      <h3 id="confirm-title" class="text-lg font-semibold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="mt-2 text-sm text-slate-600">Are you sure you want to proceed?</p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Cancel
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Brand & Status -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-bold tracking-tight">Convention Calculator</h1>
+              <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                Segment 2
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Travel, Fuel, Split Per Diem &amp; Break-Even Planner • Local-First</p>
+          </div>
+        </div>
+
+        <!-- Header Controls -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Year Filter -->
+          <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+            <label for="year-filter" class="text-xs font-medium text-slate-400">Year</label>
+            <select id="year-filter" class="bg-transparent text-sm font-medium text-white focus:outline-none cursor-pointer">
+              <option value="All" class="bg-slate-800 text-white">All</option>
+              <option value="2026" class="bg-slate-800 text-white">2026</option>
+              <option value="2027" class="bg-slate-800 text-white">2027</option>
+              <option value="2028" class="bg-slate-800 text-white">2028</option>
+            </select>
+          </div>
+
+          <!-- + Add Convention Button -->
+          <button id="header-add-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+            <span>+ Add Convention</span>
+          </button>
+
+          <!-- JSON Export -->
+          <button id="export-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            Export JSON
+          </button>
+
+          <!-- JSON Import -->
+          <button id="import-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12" />
+            </svg>
+            Import JSON
+          </button>
+          <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Summary Cards (Dashboard — filtered by active Year Filter) -->
+    <section aria-label="Budget Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      <!-- Card 1: Confirmed Total -->
+      <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Confirmed Total</p>
+          <span id="card-confirmed-count" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">
+            0 confirmed
+          </span>
+        </div>
+        <p id="card-confirmed-total" class="mt-2 text-2xl font-bold text-emerald-900 tabular-nums">$0.00</p>
+        <p class="mt-1 text-[11px] text-emerald-700/80">Checked events only</p>
+      </div>
+
+      <!-- Card 2: Subtotal (All Events) -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Subtotal (All Events)</p>
+          <span id="card-all-count" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">
+            0 events
+          </span>
+        </div>
+        <p id="card-subtotal-total" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+        <p class="mt-1 text-[11px] text-slate-500">Confirmed + pending in year</p>
+      </div>
+
+      <!-- Card 3: Break-Even Revenue -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Break-Even Revenue</p>
+        </div>
+        <p id="card-breakeven-total" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+        <p id="card-breakeven-confirmed" class="mt-1 text-[11px] text-slate-500 tabular-nums">Confirmed: $0.00</p>
+      </div>
+
+      <!-- Card 4: Total Fuel & Miles -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Fuel &amp; Miles</p>
+          <span id="card-fuel-fillups" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 whitespace-nowrap">
+            0 fill-ups
+          </span>
+        </div>
+        <p id="card-fuel-cost" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+        <p id="card-fuel-miles" class="mt-1 text-[11px] text-slate-500 tabular-nums">0 buffered RT mi</p>
+      </div>
+
+      <!-- Reserved Slot: Segment 3 PTO Summary Card -->
+      <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">PTO Needed</p>
+          <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-slate-200/70 text-slate-500">
+            Seg 3
+          </span>
+        </div>
+        <p class="mt-2 text-xl font-semibold text-slate-400">— days</p>
+        <p class="mt-1 text-[11px] text-slate-400">Work schedule rules coming next</p>
+      </div>
+    </section>
+
+    <!-- Collapsible Global Settings Panel -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <button id="toggle-settings-btn" type="button" class="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-slate-50 transition">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Global Settings</h2>
+            <p class="text-xs text-slate-500">Defaults for fuel, mileage buffer, split per diem, unit price &amp; PTO rules — recalculates everything instantly</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="settings-summary-pill" class="hidden sm:inline-flex text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+            Muncie, IN • $3.15/gal • 17 MPG • 10% buf
+          </span>
+          <svg id="settings-chevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="settings-panel" class="hidden border-t border-slate-200 px-5 py-5 bg-slate-50/50 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Home Base -->
+          <div>
+            <label for="set-homeBase" class="block text-xs font-medium text-slate-700 mb-1">Home Base</label>
+            <input id="set-homeBase" type="text" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <!-- US Average Gas Price -->
+          <div>
+            <label for="set-gasPrice" class="block text-xs font-medium text-slate-700 mb-1">US Avg Gas Price ($/gal)</label>
+            <input id="set-gasPrice" type="number" step="0.01" min="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <!-- Vehicle MPG -->
+          <div>
+            <label for="set-mpg" class="block text-xs font-medium text-slate-700 mb-1">Vehicle MPG</label>
+            <input id="set-mpg" type="number" step="0.1" min="1" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <!-- Tank Size + Live Range Helper -->
+          <div>
+            <label for="set-tankSize" class="block text-xs font-medium text-slate-700 mb-1">Tank Size (gal)</label>
+            <input id="set-tankSize" type="number" step="0.5" min="1" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            <p id="tank-range-helper" class="mt-1 text-[11px] text-slate-500">
+              Theoretical ~612 mi • 85% practical ~520 mi
+            </p>
+          </div>
+
+          <!-- Mileage Buffer Slider (5% to 10%) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="set-mileageBuffer-range" class="block text-xs font-medium text-slate-700">Mileage Buffer (%)</label>
+              <span id="set-mileageBuffer-label" class="text-xs font-semibold text-indigo-600">10%</span>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <span class="text-[10px] text-slate-400">5%</span>
+              <input id="set-mileageBuffer-range" type="range" min="5" max="10" step="1" class="w-full accent-indigo-600 cursor-pointer" />
+              <span class="text-[10px] text-slate-400">10%</span>
+            </div>
+          </div>
+
+          <!-- Default Base Per Diem -->
+          <div>
+            <label for="set-basePerDiem" class="block text-xs font-medium text-slate-700 mb-1">Default Base Per Diem ($/person/day)</label>
+            <input id="set-basePerDiem" type="number" step="1" min="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            <p class="mt-1 text-[11px] text-slate-500">Full convention days (middle days)</p>
+          </div>
+
+          <!-- Default Travel Day Per Diem -->
+          <div>
+            <label for="set-travelPerDiem" class="block text-xs font-medium text-slate-700 mb-1">Default Travel Per Diem ($/person/day)</label>
+            <input id="set-travelPerDiem" type="number" step="1" min="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            <p class="mt-1 text-[11px] text-slate-500">First &amp; last day of trip</p>
+          </div>
+
+          <!-- Default Crew Size -->
+          <div>
+            <label for="set-crewSize" class="block text-xs font-medium text-slate-700 mb-1">Default Crew Size</label>
+            <input id="set-crewSize" type="number" step="1" min="1" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <!-- Default Average Unit Price -->
+          <div>
+            <label for="set-defaultUnitPrice" class="block text-xs font-medium text-slate-700 mb-1">Default Avg Unit Price ($)</label>
+            <input id="set-defaultUnitPrice" type="number" step="0.5" min="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            <p class="mt-1 text-[11px] text-slate-500">Fallback for break-even units</p>
+          </div>
+
+          <!-- Evening Drive Threshold -->
+          <div>
+            <label for="set-eveningDriveThreshold" class="block text-xs font-medium text-slate-700 mb-1">Evening Drive Threshold (hrs)</label>
+            <input id="set-eveningDriveThreshold" type="number" step="0.5" min="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <!-- Single-Day Push Threshold -->
+          <div>
+            <label for="set-singleDayPushThreshold" class="block text-xs font-medium text-slate-700 mb-1">Single-Day Push Threshold (hrs)</label>
+            <input id="set-singleDayPushThreshold" type="number" step="0.5" min="0" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <!-- Multi-Day Split Cap -->
+          <div>
+            <label for="set-multiDaySplitCap" class="block text-xs font-medium text-slate-700 mb-1">Multi-Day Split Cap (hrs/day)</label>
+            <input id="set-multiDaySplitCap" type="number" step="0.5" min="1" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Monday Recovery & Work Schedule -->
+        <div class="pt-4 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+          <div class="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-slate-200">
+            <div>
+              <p class="text-xs font-semibold text-slate-800">Monday Travel Recovery (Seg 3)</p>
+              <p class="text-[11px] text-slate-500">If return travel lands on Monday, count Tuesday as PTO</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="set-mondayRecovery" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-4 py-3 rounded-lg border border-slate-200">
+            <div>
+              <p class="text-xs font-semibold text-slate-800">Regular Work Schedule (Seg 3)</p>
+              <p class="text-[11px] text-slate-500">Default Tue–Fri active</p>
+            </div>
+            <div id="work-days-container" class="flex flex-wrap gap-1.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add / Edit Convention Form Card -->
+    <section id="form-section" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="form-heading" class="text-sm font-semibold text-slate-900">Add New Convention</h2>
+            <p id="form-subheading" class="text-xs text-slate-500">Enter event details below to preview costs live and add it to your schedule</p>
+          </div>
+        </div>
+        <button id="toggle-form-btn" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition">
+          Hide Form
+        </button>
+      </div>
+
+      <form id="event-form" class="p-5 space-y-5">
+        <input id="ev-id" type="hidden" />
+
+        <!-- Row 1: Basic Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="ev-name" class="block text-xs font-medium text-slate-700 mb-1">
+              Event Name <span class="text-rose-500">*</span>
+            </label>
+            <input id="ev-name" type="text" required placeholder="e.g., Indy PopCon" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-location" class="block text-xs font-medium text-slate-700 mb-1">Location (City, State)</label>
+            <input id="ev-location" type="text" placeholder="e.g., Indianapolis, IN" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-startDate" class="block text-xs font-medium text-slate-700 mb-1">
+              Start Date <span class="text-rose-500">*</span>
+            </label>
+            <input id="ev-startDate" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-endDate" class="block text-xs font-medium text-slate-700 mb-1">
+              End Date <span class="text-rose-500">*</span>
+            </label>
+            <input id="ev-endDate" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Row 2: Travel & Crew / Per Diem Days -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div>
+            <label for="ev-oneWayMiles" class="block text-xs font-medium text-slate-700 mb-1">One-Way Miles</label>
+            <input id="ev-oneWayMiles" type="number" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-oneWayDriveHours" class="block text-xs font-medium text-slate-700 mb-1">One-Way Drive Hrs</label>
+            <input id="ev-oneWayDriveHours" type="number" min="0" step="0.25" placeholder="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-people" class="block text-xs font-medium text-slate-700 mb-1">People Going</label>
+            <input id="ev-people" type="number" min="1" step="1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-perDiemDays" class="block text-xs font-medium text-slate-700 mb-1">Per Diem Days (Total)</label>
+            <input id="ev-perDiemDays" type="number" min="0" step="1" placeholder="Auto" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-loadInNote" class="block text-xs font-medium text-slate-700 mb-1">Setup / Load-In Note</label>
+            <select id="ev-loadInNote" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+              <option value="Morning of Day 1">Morning of Day 1</option>
+              <option value="Evening Before">Evening Before</option>
+              <option value="Other/None">Other/None</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 3: Costs & Optional Per-Event Overrides -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+          <div>
+            <label for="ev-boothCost" class="block text-xs font-medium text-slate-700 mb-1">Booth Cost ($)</label>
+            <input id="ev-boothCost" type="number" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-hotelCost" class="block text-xs font-medium text-slate-700 mb-1">Hotel Cost ($)</label>
+            <input id="ev-hotelCost" type="number" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-miscCost" class="block text-xs font-medium text-slate-700 mb-1">Misc / Add-Ons ($)</label>
+            <input id="ev-miscCost" type="number" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-basePerDiemOverride" class="block text-xs font-medium text-slate-700 mb-1">Base Rate Override ($)</label>
+            <input id="ev-basePerDiemOverride" type="number" min="0" step="0.01" placeholder="Global" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-travelPerDiemOverride" class="block text-xs font-medium text-slate-700 mb-1">Travel Rate Override ($)</label>
+            <input id="ev-travelPerDiemOverride" type="number" min="0" step="0.01" placeholder="Global" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="ev-avgUnitPrice" class="block text-xs font-medium text-slate-700 mb-1">Avg Unit Price ($)</label>
+            <input id="ev-avgUnitPrice" type="number" min="0" step="0.01" placeholder="Global" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Live Mini Preview Bar -->
+        <div class="rounded-xl bg-slate-900 text-white p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+          <div>
+            <p class="text-slate-400 uppercase tracking-wide text-[10px]">Buffered RT Miles</p>
+            <p id="prev-miles" class="mt-0.5 text-sm font-semibold tabular-nums">0 mi</p>
+          </div>
+          <div>
+            <p class="text-slate-400 uppercase tracking-wide text-[10px]">Gas Cost &amp; Fill-Ups</p>
+            <p id="prev-gas" class="mt-0.5 text-sm font-semibold tabular-nums">$0.00 <span class="text-slate-400 font-normal">(0 stops)</span></p>
+          </div>
+          <div>
+            <p class="text-slate-400 uppercase tracking-wide text-[10px]">Per Diem Split</p>
+            <p id="prev-perdiem" class="mt-0.5 text-sm font-semibold tabular-nums">$0.00 <span class="text-slate-400 font-normal">(0t + 0b)</span></p>
+          </div>
+          <div>
+            <p class="text-slate-400 uppercase tracking-wide text-[10px]">Event Total</p>
+            <p id="prev-total" class="mt-0.5 text-sm font-bold text-emerald-400 tabular-nums">$0.00</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <p class="text-slate-400 uppercase tracking-wide text-[10px]">Break-Even Units</p>
+            <p id="prev-units" class="mt-0.5 text-sm font-semibold text-indigo-300 tabular-nums">— units</p>
+          </div>
+        </div>
+
+        <!-- Row 4: Confirmed Checkbox & Actions -->
+        <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="ev-confirmed" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-sm font-medium text-slate-800">Mark as Confirmed</span>
+            <span class="text-xs text-slate-500">(Included in Confirmed Total card)</span>
+          </label>
+
+          <div class="flex items-center gap-2.5">
+            <button id="cancel-edit-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+              Clear
+            </button>
+            <button id="save-event-btn" type="submit" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition">
+              Save Convention
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Auto-Sorted Convention Table -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Conventions Schedule</h2>
+          <p id="table-count-label" class="text-xs text-slate-500">Auto-sorted ascending by start date</p>
+        </div>
+        <button id="clear-all-btn" type="button" class="self-start sm:self-auto px-3 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200/70 transition">
+          Clear All Events
+        </button>
+      </div>
+
+      <div class="overflow-x-auto table-scroll">
+        <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider">
+            <tr>
+              <th scope="col" class="px-3 py-3 text-center font-semibold w-20">Confirmed</th>
+              <th scope="col" class="px-3 py-3 text-left font-semibold min-w-[190px]">Event &amp; Location</th>
+              <th scope="col" class="px-3 py-3 text-left font-semibold whitespace-nowrap">Dates</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Miles (RT Buf)</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Drive Hrs</th>
+              <th scope="col" class="px-3 py-3 text-center font-semibold whitespace-nowrap">People</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Booth</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Hotel</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Per Diem</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Gas</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Misc</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Total</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap">Break-Even</th>
+              <th scope="col" class="px-3 py-3 text-right font-semibold whitespace-nowrap w-28">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="events-tbody" class="divide-y divide-slate-100 bg-white">
+            <!-- Rows injected via JS -->
+          </tbody>
+          <tfoot id="events-tfoot" class="bg-slate-100/90 border-t-2 border-slate-300 font-semibold text-slate-900">
+            <!-- Footer subtotal row injected via JS -->
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-14 px-6 text-center">
+        <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-900">No conventions found</h3>
+        <p class="mt-1 text-xs text-slate-500">
+          No conventions match the selected year filter. Add a new convention above or change the year filter.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Status Bar -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+        <span><strong>Segment 2 Active</strong> • Auto-saved to browser <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-700">localStorage</code></span>
+      </div>
+      <div id="last-saved-label">Ready</div>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * Storage Keys & Defaults
+     */
+    const STORAGE_KEY_SETTINGS = 'conv_calc_settings_v2';
+    const STORAGE_KEY_EVENTS = 'conv_calc_events_v2';
+
+    const DEFAULT_SETTINGS = {
+      homeBase: 'Muncie, IN',
+      gasPrice: 3.15,
+      mpg: 17,
+      tankSize: 36,
+      mileageBuffer: 10,
+      basePerDiem: 60,
+      travelPerDiem: 45,
+      crewSize: 2,
+      defaultUnitPrice: 10,
+      workDays: {
+        Mon: false,
+        Tue: true,
+        Wed: true,
+        Thu: true,
+        Fri: true,
+        Sat: false,
+        Sun: false
+      },
+      eveningDriveThreshold: 3,
+      singleDayPushThreshold: 9,
+      multiDaySplitCap: 8,
+      mondayRecovery: true
+    };
+
+    const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    /**
+     * Pre-seed 2 subtle example 2027 events ONLY on first load when localStorage is empty
+     */
+    const SEED_EVENTS = [
+      {
+        id: 'seed-2027-regional',
+        name: 'Regional Comic Expo (Example)',
+        location: 'Columbus, OH',
+        startDate: '2027-05-14',
+        endDate: '2027-05-16',
+        confirmed: true,
+        oneWayMiles: 115,
+        oneWayDriveHours: 2.0,
+        loadInNote: 'Morning of Day 1',
+        people: 2,
+        perDiemDays: 3,
+        basePerDiemOverride: '',
+        travelPerDiemOverride: '',
+        boothCost: 350,
+        hotelCost: 420,
+        miscCost: 60,
+        avgUnitPrice: ''
+      },
+      {
+        id: 'seed-2027-large',
+        name: 'Midwest Fan Convention (Example)',
+        location: 'St. Louis, MO',
+        startDate: '2027-08-19',
+        endDate: '2027-08-22',
+        confirmed: false,
+        oneWayMiles: 360,
+        oneWayDriveHours: 5.5,
+        loadInNote: 'Evening Before',
+        people: 2,
+        perDiemDays: 4,
+        basePerDiemOverride: '',
+        travelPerDiemOverride: '',
+        boothCost: 650,
+        hotelCost: 780,
+        miscCost: 110,
+        avgUnitPrice: ''
+      }
+    ];
+
+    /**
+     * Application State
+     */
+    let state = {
+      settings: structuredClone(DEFAULT_SETTINGS),
+      events: [],
+      yearFilter: 'All',
+      editingId: null
+    };
+
+    /**
+     * Utility: Safe HTML escaping
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Utility: Currency formatting
+     */
+    function formatCurrency(val) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return '$0.00';
+      return num.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+    }
+
+    /**
+     * Utility: Friendly date range formatting
+     */
+    function formatDateRange(startStr, endStr) {
+      if (!startStr) return '—';
+      const parseLocal = (s) => {
+        const [y, m, d] = s.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      };
+      const start = parseLocal(startStr);
+      const end = endStr ? parseLocal(endStr) : start;
+      const monthShort = (d) => d.toLocaleDateString('en-US', { month: 'short' });
+
+      if (start.getTime() === end.getTime()) {
+        return `${monthShort(start)} ${start.getDate()}, ${start.getFullYear()}`;
+      }
+      if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+        return `${monthShort(start)} ${start.getDate()}–${end.getDate()}, ${start.getFullYear()}`;
+      }
+      if (start.getFullYear() === end.getFullYear()) {
+        return `${monthShort(start)} ${start.getDate()} – ${monthShort(end)} ${end.getDate()}, ${start.getFullYear()}`;
+      }
+      return `${monthShort(start)} ${start.getDate()}, ${start.getFullYear()} – ${monthShort(end)} ${end.getDate()}, ${end.getFullYear()}`;
+    }
+
+    /**
+     * Utility: Inclusive day count between two YYYY-MM-DD strings
+     */
+    function getInclusiveDays(startStr, endStr) {
+      if (!startStr || !endStr) return '';
+      const [sy, sm, sd] = startStr.split('-').map(Number);
+      const [ey, em, ed] = endStr.split('-').map(Number);
+      const start = new Date(sy, sm - 1, sd);
+      const end = new Date(ey, em - 1, ed);
+      const diffMs = end - start;
+      if (diffMs < 0) return '';
+      return Math.round(diffMs / 86400000) + 1;
+    }
+
+    /**
+     * Utility: Toast notifications
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-slate-700',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-indigo-600 text-white border-indigo-500'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg border text-xs font-medium flex items-center gap-2 transition-all duration-200 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    /**
+     * Utility: Custom confirm modal (replaces native confirm())
+     */
+    function showConfirmModal(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+      });
+    }
+
+    /**
+     * CORE CALCULATION ENGINE (Exact Segment 2 Formulas)
+     */
+    function calculateEventMetrics(ev, settings = state.settings) {
+      const oneWayMiles = Math.max(0, Number(ev.oneWayMiles) || 0);
+      const bufferPct = Number(settings.mileageBuffer) || 0;
+      const mpg = Math.max(0.1, Number(settings.mpg) || 17);
+      const tankSize = Math.max(0.1, Number(settings.tankSize) || 36);
+      const gasPrice = Math.max(0, Number(settings.gasPrice) || 0);
+
+      // Distance & Fuel
+      const bufferedRTMiles = (oneWayMiles * 2) * (1 + bufferPct / 100);
+      const gasCost = (bufferedRTMiles / mpg) * gasPrice;
+      const fillUps = oneWayMiles > 0 ? Math.ceil(bufferedRTMiles / (tankSize * mpg * 0.85)) : 0;
+
+      // Per Diem Split (Travel vs. Base)
+      const people = Math.max(1, Number(ev.people) || Number(settings.crewSize) || 1);
+      const totalTripDays = Math.max(0, Number(ev.perDiemDays) || 0);
+
+      let travelDays = 0;
+      let baseDays = 0;
+      if (totalTripDays === 1) {
+        travelDays = 1;
+        baseDays = 0;
+      } else if (totalTripDays >= 2) {
+        travelDays = 2; // First & last day
+        baseDays = totalTripDays - 2;
+      }
+
+      const effectiveBaseRate =
+        ev.basePerDiemOverride !== '' && ev.basePerDiemOverride != null
+          ? Number(ev.basePerDiemOverride)
+          : (Number(settings.basePerDiem) || 0);
+
+      const effectiveTravelRate =
+        ev.travelPerDiemOverride !== '' && ev.travelPerDiemOverride != null
+          ? Number(ev.travelPerDiemOverride)
+          : (Number(settings.travelPerDiem) || 0);
+
+      const perDiemTotal = people * ((travelDays * effectiveTravelRate) + (baseDays * effectiveBaseRate));
+
+      // Costs
+      const boothCost = Number(ev.boothCost) || 0;
+      const hotelCost = Number(ev.hotelCost) || 0;
+      const miscCost = Number(ev.miscCost) || 0;
+      const eventTotal = boothCost + hotelCost + perDiemTotal + gasCost + miscCost;
+
+      // Break-Even
+      const effectiveUnitPrice =
+        ev.avgUnitPrice !== '' && ev.avgUnitPrice != null && Number(ev.avgUnitPrice) > 0
+          ? Number(ev.avgUnitPrice)
+          : (Number(settings.defaultUnitPrice) || 0);
+
+      const breakEvenRevenue = eventTotal;
+      const breakEvenUnits = effectiveUnitPrice > 0 ? Math.ceil(eventTotal / effectiveUnitPrice) : null;
+
+      return {
+        bufferedRTMiles,
+        gasCost,
+        fillUps,
+        people,
+        totalTripDays,
+        travelDays,
+        baseDays,
+        effectiveBaseRate,
+        effectiveTravelRate,
+        perDiemTotal,
+        boothCost,
+        hotelCost,
+        miscCost,
+        eventTotal,
+        breakEvenRevenue,
+        breakEvenUnits
+      };
+    }
+
+    /**
+     * Persistence: Load & Save
+     */
+    function loadData() {
+      try {
+        const rawSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (rawSettings) {
+          const parsed = JSON.parse(rawSettings);
+          state.settings = {
+            ...DEFAULT_SETTINGS,
+            ...parsed,
+            workDays: { ...DEFAULT_SETTINGS.workDays, ...(parsed.workDays || {}) }
+          };
+        }
+
+        const rawEvents = localStorage.getItem(STORAGE_KEY_EVENTS);
+        if (rawEvents === null) {
+          state.events = structuredClone(SEED_EVENTS);
+          saveData(false);
+        } else {
+          const parsedEvents = JSON.parse(rawEvents);
+          state.events = Array.isArray(parsedEvents) ? parsedEvents : [];
+        }
+      } catch (err) {
+        console.error('Error loading from localStorage:', err);
+        state.settings = structuredClone(DEFAULT_SETTINGS);
+        state.events = structuredClone(SEED_EVENTS);
+        showToast('Could not read saved data; loaded defaults.', 'error');
+      }
+    }
+
+    function saveData(updateTimestamp = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
+        localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(state.events));
+        if (updateTimestamp) {
+          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          document.getElementById('last-saved-label').textContent = `Last saved at ${now}`;
+        }
+      } catch (err) {
+        console.error('Error saving to localStorage:', err);
+        showToast('Failed to save to localStorage.', 'error');
+      }
+    }
+
+    /**
+     * Render Global Settings Panel
+     */
+    function renderSettings() {
+      const s = state.settings;
+      document.getElementById('set-homeBase').value = s.homeBase;
+      document.getElementById('set-gasPrice').value = s.gasPrice;
+      document.getElementById('set-mpg').value = s.mpg;
+      document.getElementById('set-tankSize').value = s.tankSize;
+      document.getElementById('set-mileageBuffer-range').value = s.mileageBuffer;
+      document.getElementById('set-mileageBuffer-label').textContent = `${s.mileageBuffer}%`;
+      document.getElementById('set-basePerDiem').value = s.basePerDiem;
+      document.getElementById('set-travelPerDiem').value = s.travelPerDiem;
+      document.getElementById('set-crewSize').value = s.crewSize;
+      document.getElementById('set-defaultUnitPrice').value = s.defaultUnitPrice;
+      document.getElementById('set-eveningDriveThreshold').value = s.eveningDriveThreshold;
+      document.getElementById('set-singleDayPushThreshold').value = s.singleDayPushThreshold;
+      document.getElementById('set-multiDaySplitCap').value = s.multiDaySplitCap;
+      document.getElementById('set-mondayRecovery').checked = Boolean(s.mondayRecovery);
+
+      updateSettingsHelpers();
+
+      // Work schedule toggle chips
+      const workContainer = document.getElementById('work-days-container');
+      workContainer.innerHTML = '';
+      DAY_ORDER.forEach((day) => {
+        const checked = Boolean(s.workDays[day]);
+        const label = document.createElement('label');
+        label.className = `inline-flex items-center justify-center px-2.5 py-1 rounded-md text-xs font-semibold border cursor-pointer select-none transition ${
+          checked
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+        }`;
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'sr-only';
+        input.checked = checked;
+        input.addEventListener('change', () => {
+          state.settings.workDays[day] = input.checked;
+          saveData();
+          renderSettings();
+        });
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(day));
+        workContainer.appendChild(label);
+      });
+    }
+
+    function updateSettingsHelpers() {
+      const s = state.settings;
+      const theoretical = Math.round((Number(s.tankSize) || 0) * (Number(s.mpg) || 0));
+      const practical = Math.round(theoretical * 0.85);
+      document.getElementById('tank-range-helper').textContent =
+        `Theoretical ~${theoretical.toLocaleString()} mi • 85% practical ~${practical.toLocaleString()} mi`;
+      document.getElementById('settings-summary-pill').textContent =
+        `${s.homeBase || 'Home Base'} • $${Number(s.gasPrice).toFixed(2)}/gal • ${s.mpg} MPG • ${s.mileageBuffer}% buf`;
+    }
+
+    /**
+     * Dynamically populate Year Filter dropdown
+     */
+    function renderYearFilter() {
+      const select = document.getElementById('year-filter');
+      const baseYears = ['2026', '2027', '2028'];
+      const eventYears = state.events
+        .map((ev) => (ev.startDate ? ev.startDate.slice(0, 4) : null))
+        .filter((y) => y && /^\d{4}$/.test(y));
+
+      const uniqueYears = Array.from(new Set([...baseYears, ...eventYears])).sort();
+      const currentVal = state.yearFilter;
+
+      select.innerHTML = '';
+      const allOpt = new Option('All', 'All');
+      allOpt.className = 'bg-slate-800 text-white';
+      select.appendChild(allOpt);
+
+      uniqueYears.forEach((yr) => {
+        const opt = new Option(yr, yr);
+        opt.className = 'bg-slate-800 text-white';
+        select.appendChild(opt);
+      });
+
+      select.value = uniqueYears.includes(currentVal) || currentVal === 'All' ? currentVal : 'All';
+      state.yearFilter = select.value;
+    }
+
+    /**
+     * Get Filtered & Sorted Events
+     */
+    function getFilteredSortedEvents() {
+      const filtered = state.events.filter((ev) => {
+        if (state.yearFilter === 'All') return true;
+        return ev.startDate && ev.startDate.startsWith(state.yearFilter);
+      });
+      filtered.sort((a, b) => {
+        const dateCmp = (a.startDate || '').localeCompare(b.startDate || '');
+        if (dateCmp !== 0) return dateCmp;
+        return (a.name || '').localeCompare(b.name || '');
+      });
+      return filtered;
+    }
+
+    /**
+     * Render Dashboard Summary Cards + Table + Footer Totals
+     */
+    function renderAll() {
+      const filtered = getFilteredSortedEvents();
+      const tbody = document.getElementById('events-tbody');
+      const tfoot = document.getElementById('events-tfoot');
+      const emptyState = document.getElementById('empty-state');
+      const countLabel = document.getElementById('table-count-label');
+
+      // Aggregators
+      let confirmedCount = 0;
+      let confirmedTotal = 0;
+      let allTotal = 0;
+      let totalMiles = 0;
+      let totalGas = 0;
+      let totalFillUps = 0;
+      let sumBooth = 0;
+      let sumHotel = 0;
+      let sumPerDiem = 0;
+      let sumMisc = 0;
+      let sumUnits = 0;
+
+      const rowsHtml = filtered
+        .map((ev) => {
+          const m = calculateEventMetrics(ev, state.settings);
+          const isConfirmed = Boolean(ev.confirmed);
+
+          if (isConfirmed) {
+            confirmedCount += 1;
+            confirmedTotal += m.eventTotal;
+          }
+          allTotal += m.eventTotal;
+          totalMiles += m.bufferedRTMiles;
+          totalGas += m.gasCost;
+          totalFillUps += m.fillUps;
+          sumBooth += m.boothCost;
+          sumHotel += m.hotelCost;
+          sumPerDiem += m.perDiemTotal;
+          sumMisc += m.miscCost;
+          if (m.breakEvenUnits !== null) sumUnits += m.breakEvenUnits;
+
+          const rowClass = isConfirmed
+            ? 'bg-emerald-50/50 hover:bg-emerald-50/90 transition'
+            : 'hover:bg-slate-50 transition';
+
+          return `
+            <tr class="${rowClass}" data-id="${escapeHtml(ev.id)}">
+              <td class="px-3 py-3 text-center ${isConfirmed ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-transparent'}">
+                <label class="inline-flex flex-col items-center gap-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    class="row-confirm-toggle w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    data-id="${escapeHtml(ev.id)}"
+                    ${isConfirmed ? 'checked' : ''}
+                    aria-label="Mark ${escapeHtml(ev.name)} as confirmed"
+                  />
+                  <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
+                    isConfirmed
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-slate-100 text-slate-500'
+                  }">
+                    ${isConfirmed ? 'Yes' : 'No'}
+                  </span>
+                </label>
+              </td>
+              <td class="px-3 py-3">
+                <div class="font-semibold text-slate-900">${escapeHtml(ev.name)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  ${escapeHtml(ev.location || 'Location TBD')}
+                  ${ev.loadInNote ? `<span class="text-slate-300 mx-1">•</span><span>${escapeHtml(ev.loadInNote)}</span>` : ''}
+                </div>
+              </td>
+              <td class="px-3 py-3 whitespace-nowrap text-slate-700 font-medium">
+                ${escapeHtml(formatDateRange(ev.startDate, ev.endDate))}
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                <div class="text-slate-800 font-medium">${Math.round(m.bufferedRTMiles).toLocaleString()} mi</div>
+                <div class="text-[10px] text-slate-400">${Number(ev.oneWayMiles || 0).toLocaleString()} mi 1-way</div>
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap text-slate-700 tabular-nums">
+                ${ev.oneWayDriveHours !== '' && ev.oneWayDriveHours != null ? Number(ev.oneWayDriveHours) : 0} hrs
+              </td>
+              <td class="px-3 py-3 text-center whitespace-nowrap text-slate-700 tabular-nums">
+                ${m.people}
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap text-slate-700 tabular-nums">
+                ${formatCurrency(m.boothCost)}
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap text-slate-700 tabular-nums">
+                ${formatCurrency(m.hotelCost)}
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                <div class="text-slate-800 font-medium">${formatCurrency(m.perDiemTotal)}</div>
+                <div class="text-[10px] text-slate-400">${m.travelDays}t + ${m.baseDays}b</div>
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                <div class="text-slate-800 font-medium">${formatCurrency(m.gasCost)}</div>
+                <div class="text-[10px] text-slate-400">${m.fillUps} ${m.fillUps === 1 ? 'fill-up' : 'fill-ups'}</div>
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap text-slate-700 tabular-nums">
+                ${formatCurrency(m.miscCost)}
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap font-bold text-slate-900 tabular-nums">
+                ${formatCurrency(m.eventTotal)}
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                <div class="font-semibold text-indigo-700">${formatCurrency(m.breakEvenRevenue)}</div>
+                <div class="text-[10px] text-slate-500">
+                  ${m.breakEvenUnits !== null ? `${m.breakEvenUnits.toLocaleString()} units` : '—'}
+                </div>
+              </td>
+              <td class="px-3 py-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    class="row-edit-btn px-2 py-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-md transition"
+                    data-id="${escapeHtml(ev.id)}"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="row-delete-btn px-2 py-1 text-xs font-medium text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 rounded-md transition"
+                    data-id="${escapeHtml(ev.id)}"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      // Update Summary Cards
+      document.getElementById('card-confirmed-total').textContent = formatCurrency(confirmedTotal);
+      document.getElementById('card-confirmed-count').textContent = `${confirmedCount} confirmed`;
+      document.getElementById('card-subtotal-total').textContent = formatCurrency(allTotal);
+      document.getElementById('card-all-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}`;
+      document.getElementById('card-breakeven-total').textContent = formatCurrency(allTotal);
+      document.getElementById('card-breakeven-confirmed').textContent = `Confirmed: ${formatCurrency(confirmedTotal)}`;
+      document.getElementById('card-fuel-cost').textContent = formatCurrency(totalGas);
+      document.getElementById('card-fuel-miles').textContent = `${Math.round(totalMiles).toLocaleString()} buffered RT mi`;
+      document.getElementById('card-fuel-fillups').textContent = `${totalFillUps} ${totalFillUps === 1 ? 'fill-up' : 'fill-ups'}`;
+
+      // Table count label
+      countLabel.textContent =
+        filtered.length === 1
+          ? 'Showing 1 event • Auto-sorted ascending by start date'
+          : `Showing ${filtered.length} events • Auto-sorted ascending by start date`;
+
+      // Empty state vs. rows + footer
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        tfoot.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = rowsHtml;
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="3" class="px-3 py-3 text-left text-xs uppercase tracking-wider text-slate-700">
+              Subtotal (All Filtered Events)
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums text-slate-900">
+              ${Math.round(totalMiles).toLocaleString()} mi
+            </td>
+            <td class="px-3 py-3 text-right text-slate-400">—</td>
+            <td class="px-3 py-3 text-center text-slate-400">—</td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+              ${formatCurrency(sumBooth)}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+              ${formatCurrency(sumHotel)}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+              ${formatCurrency(sumPerDiem)}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+              <div>${formatCurrency(totalGas)}</div>
+              <div class="text-[10px] font-normal text-slate-500">${totalFillUps} ${totalFillUps === 1 ? 'fill-up' : 'fill-ups'}</div>
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+              ${formatCurrency(sumMisc)}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums text-slate-950 font-bold">
+              ${formatCurrency(allTotal)}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+              <div class="text-indigo-700">${formatCurrency(allTotal)}</div>
+              <div class="text-[10px] font-normal text-slate-500">${sumUnits > 0 ? `${sumUnits.toLocaleString()} units` : '—'}</div>
+            </td>
+            <td class="px-3 py-3"></td>
+          </tr>
+        `;
+      }
+
+      // Refresh live form preview too
+      updateFormPreview();
+    }
+
+    /**
+     * Live Mini Preview Bar inside Add/Edit Form
+     */
+    function getDraftEventFromForm() {
+      const startDate = document.getElementById('ev-startDate').value;
+      const endDate = document.getElementById('ev-endDate').value;
+      const rawDays = document.getElementById('ev-perDiemDays').value;
+      const perDiemDays = rawDays === '' ? (getInclusiveDays(startDate, endDate) || 0) : Number(rawDays);
+
+      return {
+        oneWayMiles: Number(document.getElementById('ev-oneWayMiles').value) || 0,
+        oneWayDriveHours: Number(document.getElementById('ev-oneWayDriveHours').value) || 0,
+        people: Number(document.getElementById('ev-people').value) || state.settings.crewSize,
+        perDiemDays,
+        basePerDiemOverride: document.getElementById('ev-basePerDiemOverride').value,
+        travelPerDiemOverride: document.getElementById('ev-travelPerDiemOverride').value,
+        boothCost: Number(document.getElementById('ev-boothCost').value) || 0,
+        hotelCost: Number(document.getElementById('ev-hotelCost').value) || 0,
+        miscCost: Number(document.getElementById('ev-miscCost').value) || 0,
+        avgUnitPrice: document.getElementById('ev-avgUnitPrice').value
+      };
+    }
+
+    function updateFormPreview() {
+      const draft = getDraftEventFromForm();
+      const m = calculateEventMetrics(draft, state.settings);
+
+      document.getElementById('prev-miles').textContent = `${Math.round(m.bufferedRTMiles).toLocaleString()} mi`;
+      document.getElementById('prev-gas').innerHTML = `${formatCurrency(m.gasCost)} <span class="text-slate-400 font-normal">(${m.fillUps} ${m.fillUps === 1 ? 'stop' : 'stops'})</span>`;
+      document.getElementById('prev-perdiem').innerHTML = `${formatCurrency(m.perDiemTotal)} <span class="text-slate-400 font-normal">(${m.travelDays}t + ${m.baseDays}b)</span>`;
+      document.getElementById('prev-total').textContent = formatCurrency(m.eventTotal);
+      document.getElementById('prev-units').textContent =
+        m.breakEvenUnits !== null ? `${m.breakEvenUnits.toLocaleString()} units` : '— units';
+    }
+
+    /**
+     * Form Helpers
+     */
+    function resetForm() {
+      state.editingId = null;
+      document.getElementById('ev-id').value = '';
+      document.getElementById('ev-name').value = '';
+      document.getElementById('ev-location').value = '';
+      document.getElementById('ev-startDate').value = '';
+      document.getElementById('ev-endDate').value = '';
+      document.getElementById('ev-confirmed').checked = false;
+      document.getElementById('ev-oneWayMiles').value = '';
+      document.getElementById('ev-oneWayDriveHours').value = '';
+      document.getElementById('ev-loadInNote').value = 'Morning of Day 1';
+      document.getElementById('ev-people').value = state.settings.crewSize;
+      document.getElementById('ev-perDiemDays').value = '';
+      document.getElementById('ev-basePerDiemOverride').value = '';
+      document.getElementById('ev-travelPerDiemOverride').value = '';
+      document.getElementById('ev-boothCost').value = '';
+      document.getElementById('ev-hotelCost').value = '';
+      document.getElementById('ev-miscCost').value = '';
+      document.getElementById('ev-avgUnitPrice').value = '';
+
+      document.getElementById('form-heading').textContent = 'Add New Convention';
+      document.getElementById('form-subheading').textContent = 'Enter event details below to preview costs live and add it to your schedule';
+      document.getElementById('save-event-btn').textContent = 'Save Convention';
+      document.getElementById('cancel-edit-btn').textContent = 'Clear';
+      updateFormPreview();
+    }
+
+    function openAndScrollForm() {
+      const form = document.getElementById('event-form');
+      form.classList.remove('hidden');
+      document.getElementById('toggle-form-btn').textContent = 'Hide Form';
+      document.getElementById('form-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('ev-name').focus({ preventScroll: true });
+    }
+
+    function populateFormForEdit(ev) {
+      state.editingId = ev.id;
+      document.getElementById('ev-id').value = ev.id;
+      document.getElementById('ev-name').value = ev.name || '';
+      document.getElementById('ev-location').value = ev.location || '';
+      document.getElementById('ev-startDate').value = ev.startDate || '';
+      document.getElementById('ev-endDate').value = ev.endDate || '';
+      document.getElementById('ev-confirmed').checked = Boolean(ev.confirmed);
+      document.getElementById('ev-oneWayMiles').value = ev.oneWayMiles ?? '';
+      document.getElementById('ev-oneWayDriveHours').value = ev.oneWayDriveHours ?? '';
+      document.getElementById('ev-loadInNote').value = ev.loadInNote || 'Morning of Day 1';
+      document.getElementById('ev-people').value = ev.people ?? state.settings.crewSize;
+      document.getElementById('ev-perDiemDays').value = ev.perDiemDays ?? '';
+      document.getElementById('ev-basePerDiemOverride').value = ev.basePerDiemOverride ?? '';
+      document.getElementById('ev-travelPerDiemOverride').value = ev.travelPerDiemOverride ?? '';
+      document.getElementById('ev-boothCost').value = ev.boothCost ?? '';
+      document.getElementById('ev-hotelCost').value = ev.hotelCost ?? '';
+      document.getElementById('ev-miscCost').value = ev.miscCost ?? '';
+      document.getElementById('ev-avgUnitPrice').value = ev.avgUnitPrice ?? '';
+
+      document.getElementById('form-heading').textContent = `Edit Convention: ${ev.name}`;
+      document.getElementById('form-subheading').textContent = 'Update fields and click Update Convention to save changes';
+      document.getElementById('save-event-btn').textContent = 'Update Convention';
+      document.getElementById('cancel-edit-btn').textContent = 'Cancel Edit';
+
+      updateFormPreview();
+      openAndScrollForm();
+    }
+
+    /**
+     * Event Listeners Initialization
+     */
+    function bindEvents() {
+      // Header + Add Convention button
+      document.getElementById('header-add-btn').addEventListener('click', () => {
+        resetForm();
+        openAndScrollForm();
+      });
+
+      // Collapsible Settings Panel
+      document.getElementById('toggle-settings-btn').addEventListener('click', () => {
+        const panel = document.getElementById('settings-panel');
+        const chevron = document.getElementById('settings-chevron');
+        const isHidden = panel.classList.toggle('hidden');
+        chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+
+      // Collapsible Add/Edit Form
+      document.getElementById('toggle-form-btn').addEventListener('click', () => {
+        const form = document.getElementById('event-form');
+        const btn = document.getElementById('toggle-form-btn');
+        const isHidden = form.classList.toggle('hidden');
+        btn.textContent = isHidden ? 'Show Form' : 'Hide Form';
+      });
+
+      // Settings Input Bindings
+      const bindSettingInput = (id, key, isNumber = false) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => {
+          state.settings[key] = isNumber ? (Number(el.value) || 0) : el.value;
+          saveData();
+          updateSettingsHelpers();
+          if (key === 'crewSize' && !state.editingId) {
+            document.getElementById('ev-people').value = state.settings.crewSize;
+          }
+          renderAll();
+        });
+      };
+
+      bindSettingInput('set-homeBase', 'homeBase', false);
+      bindSettingInput('set-gasPrice', 'gasPrice', true);
+      bindSettingInput('set-mpg', 'mpg', true);
+      bindSettingInput('set-tankSize', 'tankSize', true);
+      bindSettingInput('set-basePerDiem', 'basePerDiem', true);
+      bindSettingInput('set-travelPerDiem', 'travelPerDiem', true);
+      bindSettingInput('set-crewSize', 'crewSize', true);
+      bindSettingInput('set-defaultUnitPrice', 'defaultUnitPrice', true);
+      bindSettingInput('set-eveningDriveThreshold', 'eveningDriveThreshold', true);
+      bindSettingInput('set-singleDayPushThreshold', 'singleDayPushThreshold', true);
+      bindSettingInput('set-multiDaySplitCap', 'multiDaySplitCap', true);
+
+      // Mileage Buffer slider (5%–10%)
+      document.getElementById('set-mileageBuffer-range').addEventListener('input', (e) => {
+        const val = Math.max(5, Math.min(10, Number(e.target.value) || 10));
+        state.settings.mileageBuffer = val;
+        document.getElementById('set-mileageBuffer-label').textContent = `${val}%`;
+        saveData();
+        updateSettingsHelpers();
+        renderAll();
+      });
+
+      // Monday Travel Recovery toggle
+      document.getElementById('set-mondayRecovery').addEventListener('change', (e) => {
+        state.settings.mondayRecovery = e.target.checked;
+        saveData();
+      });
+
+      // Year Filter dropdown
+      document.getElementById('year-filter').addEventListener('change', (e) => {
+        state.yearFilter = e.target.value;
+        renderAll();
+      });
+
+      // Auto-suggest Per Diem Days when Start/End dates change
+      const autoSuggestDays = () => {
+        const startVal = document.getElementById('ev-startDate').value;
+        const endVal = document.getElementById('ev-endDate').value;
+        const suggested = getInclusiveDays(startVal, endVal);
+        if (suggested !== '') {
+          document.getElementById('ev-perDiemDays').value = suggested;
+        }
+        updateFormPreview();
+      };
+      document.getElementById('ev-startDate').addEventListener('change', autoSuggestDays);
+      document.getElementById('ev-endDate').addEventListener('change', autoSuggestDays);
+
+      // Live preview updates for every form field
+      [
+        'ev-oneWayMiles',
+        'ev-oneWayDriveHours',
+        'ev-people',
+        'ev-perDiemDays',
+        'ev-basePerDiemOverride',
+        'ev-travelPerDiemOverride',
+        'ev-boothCost',
+        'ev-hotelCost',
+        'ev-miscCost',
+        'ev-avgUnitPrice'
+      ].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateFormPreview);
+      });
+
+      // Cancel / Clear Form
+      document.getElementById('cancel-edit-btn').addEventListener('click', resetForm);
+
+      // Save / Update Convention Form Submit
+      document.getElementById('event-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('ev-name').value.trim();
+        const startDate = document.getElementById('ev-startDate').value;
+        const endDate = document.getElementById('ev-endDate').value;
+
+        if (!name || !startDate || !endDate) {
+          showToast('Please fill in Event Name, Start Date, and End Date.', 'error');
+          return;
+        }
+        if (endDate < startDate) {
+          showToast('End Date cannot be earlier than Start Date.', 'error');
+          return;
+        }
+
+        const record = {
+          id: state.editingId || `ev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          location: document.getElementById('ev-location').value.trim(),
+          startDate,
+          endDate,
+          confirmed: document.getElementById('ev-confirmed').checked,
+          oneWayMiles: Number(document.getElementById('ev-oneWayMiles').value) || 0,
+          oneWayDriveHours: Number(document.getElementById('ev-oneWayDriveHours').value) || 0,
+          loadInNote: document.getElementById('ev-loadInNote').value,
+          people: Number(document.getElementById('ev-people').value) || state.settings.crewSize,
+          perDiemDays: document.getElementById('ev-perDiemDays').value === ''
+            ? (getInclusiveDays(startDate, endDate) || 0)
+            : Number(document.getElementById('ev-perDiemDays').value),
+          basePerDiemOverride: document.getElementById('ev-basePerDiemOverride').value,
+          travelPerDiemOverride: document.getElementById('ev-travelPerDiemOverride').value,
+          boothCost: Number(document.getElementById('ev-boothCost').value) || 0,
+          hotelCost: Number(document.getElementById('ev-hotelCost').value) || 0,
+          miscCost: Number(document.getElementById('ev-miscCost').value) || 0,
+          avgUnitPrice: document.getElementById('ev-avgUnitPrice').value
+        };
+
+        if (state.editingId) {
+          const idx = state.events.findIndex((item) => item.id === state.editingId);
+          if (idx !== -1) state.events[idx] = record;
+          showToast(`Updated "${record.name}"`);
+        } else {
+          state.events.push(record);
+          showToast(`Added "${record.name}"`);
+        }
+
+        saveData();
+        renderYearFilter();
+        renderAll();
+        resetForm();
+      });
+
+      // Delegated Table Row Actions
+      document.getElementById('events-tbody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.row-edit-btn');
+        const deleteBtn = e.target.closest('.row-delete-btn');
+
+        if (editBtn) {
+          const ev = state.events.find((item) => item.id === editBtn.dataset.id);
+          if (ev) populateFormForEdit(ev);
+          return;
+        }
+
+        if (deleteBtn) {
+          const ev = state.events.find((item) => item.id === deleteBtn.dataset.id);
+          if (!ev) return;
+          const confirmed = await showConfirmModal(
+            'Delete Convention',
+            `Are you sure you want to remove "${ev.name}" from your schedule?`
+          );
+          if (confirmed) {
+            state.events = state.events.filter((item) => item.id !== ev.id);
+            if (state.editingId === ev.id) resetForm();
+            saveData();
+            renderYearFilter();
+            renderAll();
+            showToast(`Deleted "${ev.name}"`, 'info');
+          }
+        }
+      });
+
+      document.getElementById('events-tbody').addEventListener('change', (e) => {
+        const toggle = e.target.closest('.row-confirm-toggle');
+        if (!toggle) return;
+        const ev = state.events.find((item) => item.id === toggle.dataset.id);
+        if (!ev) return;
+        ev.confirmed = toggle.checked;
+        saveData();
+        renderAll();
+        showToast(`${ev.name} marked ${ev.confirmed ? 'Confirmed' : 'Unconfirmed'}`, 'info');
+      });
+
+      // Clear All Events
+      document.getElementById('clear-all-btn').addEventListener('click', async () => {
+        if (state.events.length === 0) {
+          showToast('There are no events to clear.', 'info');
+          return;
+        }
+        const confirmed = await showConfirmModal(
+          'Clear All Events',
+          `This will permanently remove all ${state.events.length} convention(s) from your list. Consider exporting a JSON backup first.`
+        );
+        if (confirmed) {
+          state.events = [];
+          resetForm();
+          saveData();
+          renderYearFilter();
+          renderAll();
+          showToast('All conventions cleared.', 'info');
+        }
+      });
+
+      // Export JSON
+      document.getElementById('export-btn').addEventListener('click', () => {
+        const payload = {
+          app: 'Convention Calculator',
+          version: '2.0-segment-2',
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          events: state.events
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `convention-calculator-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON backup.');
+      });
+
+      // Import JSON
+      const fileInput = document.getElementById('import-file-input');
+      document.getElementById('import-btn').addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed)) {
+              state.events = parsed;
+            } else if (parsed && typeof parsed === 'object') {
+              if (parsed.settings && typeof parsed.settings === 'object') {
+                state.settings = {
+                  ...DEFAULT_SETTINGS,
+                  ...parsed.settings,
+                  workDays: { ...DEFAULT_SETTINGS.workDays, ...(parsed.settings.workDays || {}) }
+                };
+              }
+              if (Array.isArray(parsed.events)) {
+                state.events = parsed.events;
+              } else {
+                throw new Error('JSON file does not contain an events array.');
+              }
+            } else {
+              throw new Error('Invalid JSON structure.');
+            }
+            saveData();
+            renderSettings();
+            renderYearFilter();
+            renderAll();
+            resetForm();
+            showToast('Imported JSON backup successfully.');
+          } catch (err) {
+            console.error(err);
+            showToast('Invalid JSON backup file.', 'error');
+          } finally {
+            fileInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    /**
+     * Initialize Application
+     */
+    function init() {
+      loadData();
+      renderSettings();
+      renderYearFilter();
+      resetForm();
+      renderAll();
+      bindEvents();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
