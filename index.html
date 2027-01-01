@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalBot - Event Planner — Home</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Chakra Petch, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            frost: '#EDF4F9',
+            ink: '#162635',
+            borderInk: '#1C2E3D',
+            visor: '#0F1A24',
+            visorLight: '#152331',
+            calBlue: '#1F9AD6',
+            calCyan: '#38E4FF',
+            botOrange: '#F77B25',
+            botOrangeHi: '#FF9436',
+            alertRed: '#E8482C',
+          },
+          fontFamily: {
+            display: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --frost: #EDF4F9;
+      --ink: #162635;
+      --border-ink: #1C2E3D;
+      --visor: #0F1A24;
+      --cal-blue: #1F9AD6;
+      --cal-cyan: #38E4FF;
+      --bot-orange: #F77B25;
+    }
+    body {
+      background-color: var(--frost);
+      background-image:
+        radial-gradient(rgba(22, 38, 53, 0.11) 1px, transparent 1px),
+        linear-gradient(to right, rgba(31, 154, 214, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(31, 154, 214, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px, 80px 80px, 80px 80px;
+      color: var(--ink);
+    }
+    .armor-tile {
+      border: 2px solid var(--border-ink);
+      border-radius: 14px;
+      box-shadow: 4px 4px 0px rgba(22, 38, 53, 0.14);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .armor-tile:hover {
+      filter: brightness(1.04);
+      transform: translateY(-2px);
+      box-shadow: 5px 6px 0px rgba(22, 38, 53, 0.18);
+    }
+    .armor-tile:active {
+      transform: translateY(2px);
+      box-shadow: 2px 2px 0px rgba(22, 38, 53, 0.2);
+    }
+    @keyframes calbotBlink {
+      0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+      48%, 98% { transform: scaleY(0.12); }
+    }
+    .calbot-eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: calbotBlink 4.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+  <!-- Top Header -->
+  <header class="bg-white/95 backdrop-blur-md border-b-2 border-borderInk sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-visor border-2 border-borderInk flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+          <svg viewBox="0 0 80 72" class="w-9 h-9" aria-label="CalBot badge">
+            <rect x="4" y="25" width="9" height="22" rx="4.5" fill="#F77B25" stroke="#162635" stroke-width="2.5"/>
+            <rect x="67" y="25" width="9" height="22" rx="4.5" fill="#F77B25" stroke="#162635" stroke-width="2.5"/>
+            <rect x="11" y="10" width="58" height="50" rx="18" fill="#FFFFFF" stroke="#162635" stroke-width="3"/>
+            <path d="M29 10 H51 L48 18 H32 Z" fill="#F77B25" stroke="#162635" stroke-width="2"/>
+            <path d="M18 27 Q18 20 26 20 Q36 20 40 24 Q44 20 54 20 Q62 20 62 27 V44 Q62 52 54 52 H26 Q18 52 18 44 Z" fill="#0F1A24" stroke="#162635" stroke-width="2"/>
+            <path d="M22 23 L35 23 L22 39 Z" fill="#FFFFFF" opacity="0.1"/>
+            <g class="calbot-eyes">
+              <path d="M26 30 A6.5 6.5 0 1 1 26 42" fill="none" stroke="#38E4FF" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M54 30 A6.5 6.5 0 1 0 54 42" fill="none" stroke="#38E4FF" stroke-width="3.6" stroke-linecap="round"/>
+            </g>
+            <rect x="33" y="54" width="14" height="5" rx="2.5" fill="#F77B25" stroke="#162635" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="leading-none">
+          <h1 class="font-display font-bold text-xl sm:text-2xl tracking-tight flex items-baseline flex-wrap gap-x-1.5">
+            <span><span class="text-calBlue">Cal</span><span class="text-botOrange">Bot</span> <span class="text-ink">- Event Planner</span></span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wide rounded bg-visor text-calCyan border border-borderInk">v.5</span>
+          </h1>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Home Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="w-full max-w-2xl mx-auto">
+      <div class="grid grid-cols-2 gap-3 sm:gap-5">
+
+        <!-- Top-Left: Schedule -->
+        <a href="schedule.html" class="armor-tile group bg-gradient-to-b from-[#29AFE8] to-calBlue p-4 sm:p-6 flex flex-col items-center justify-center text-center aspect-square text-white">
+          <svg class="w-2/3 h-2/3 max-w-[11rem] max-h-[11rem] text-white group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="mt-2 sm:mt-3 font-display text-base sm:text-lg font-bold uppercase tracking-wider text-white">
+            Schedule
+          </span>
+        </a>
+
+        <!-- Top-Right: Products -->
+        <a href="products.html" class="armor-tile group bg-gradient-to-b from-botOrangeHi to-botOrange p-4 sm:p-6 flex flex-col items-center justify-center text-center aspect-square text-white">
+          <svg class="w-2/3 h-2/3 max-w-[11rem] max-h-[11rem] text-white group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="mt-2 sm:mt-3 font-display text-base sm:text-lg font-bold uppercase tracking-wider text-white">
+            Products
+          </span>
+        </a>
+
+        <!-- Bottom-Left: Reserved Block -->
+        <div class="bg-white/60 border-2 border-dashed border-borderInk/30 rounded-[14px] p-4 sm:p-6 flex items-center justify-center aspect-square select-none" aria-hidden="true">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/35">SLOT 03</span>
+        </div>
+
+        <!-- Bottom-Right: Reserved Block -->
+        <div class="bg-white/60 border-2 border-dashed border-borderInk/30 rounded-[14px] p-4 sm:p-6 flex items-center justify-center aspect-square select-none" aria-hidden="true">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-ink/35">SLOT 04</span>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>
